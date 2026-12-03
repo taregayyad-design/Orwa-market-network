@@ -246,6 +246,27 @@ button:focus-visible,input:focus-visible{outline:3px solid rgba(255,128,0,.35);o
 .tag.fabricator{background:#fff4e6;color:#a85a00}
 .role.zero{opacity:.55}
 
+
+/* V20.1 — responsive region network: selectable must not override absolute positioning. */
+.region-network{height:clamp(430px,64vw,540px);isolation:isolate;direction:ltr;min-width:0;}
+.region-network .region-node{position:absolute;left:var(--region-x);top:var(--region-y);transform:translate(-50%,-50%);direction:rtl;min-height:44px;max-width:132px;white-space:normal;text-align:center;line-height:1.3;font-size:12px;padding:7px 10px;}
+.region-network .region-node small{font-size:10px;color:#617984;white-space:nowrap}
+.region-network .region-node strong{display:block;overflow-wrap:normal;}
+.region-network .region-node.is-selected{transform:translate(-50%,-50%) scale(1.03)!important;}
+.region-network .region-node.is-selected::before{top:-9px;left:-9px;width:20px;height:20px;font-size:11px;}
+.region-network .saudi{inset:20px 20px;pointer-events:none;}
+.region-network .region-node:before{display:none;}
+.region-network .region-node .region-short{display:none;}
+@media(max-width:719px){
+ .region-network{height:420px;}
+ .region-network .saudi{inset:18px 8px;}
+ .region-network .region-node{left:var(--mobile-x);top:var(--mobile-y);width:clamp(66px,20vw,88px);max-width:none;min-height:44px;padding:5px 3px;border-radius:11px;font-size:11px;}
+ .region-network .region-node small{font-size:9px;}
+ .region-network .region-node .region-full{display:none;}
+ .region-network .region-node .region-short{display:block;}
+}
+@media(max-width:350px){.region-network .region-node{width:64px;font-size:10px;}.region-network .region-node small{font-size:8px;}}
+
 </style>
 </head>
 <body>
@@ -327,10 +348,16 @@ const CONTRACTOR_CLASSES=["مباني","بنية تحتية","كهروميكان
 const DEVELOPER_CLASSES=["سكني","تجاري","متعدد الاستخدام","ضيافة وترفيه","صناعي","مجتمعات ومشاريع كبرى","التخصص غير محدد / يحتاج تحقق"];
 
 const REGION_POS={
- riyadh:[54,48], makkah:[28,62], eastern:[79,47], madinah:[27,39], qassim:[48,36],
- asir:[34,79], tabuk:[15,25], hail:[39,25], northern:[63,16], jazan:[28,89],
- najran:[58,80], baha:[31,72], jouf:[34,15]
+ riyadh:[58,52], makkah:[26,61], eastern:[82,45], madinah:[24,39], qassim:[45,40],
+ asir:[42,79], tabuk:[14,23], hail:[40,24], northern:[65,15], jazan:[27,90],
+ najran:[62,86], baha:[25,75], jouf:[36,10]
 };
+const REGION_MOBILE_POS={
+ riyadh:[59,53], makkah:[17,59], eastern:[84,40], madinah:[17,42], qassim:[57,36],
+ asir:[50,79], tabuk:[16,22], hail:[47,22], northern:[80,13], jazan:[17,91],
+ najran:[80,88], baha:[17,75], jouf:[46,7]
+};
+const REGION_SHORT={makkah:'مكة المكرمة',eastern:'الشرقية',madinah:'المدينة',northern:'الشمالية'};
 const INFO={
  suppliers:{title:'عالم الموردين',route:['المنطقة','المدينة','مواد البناء','المورد / المصنع']},
  contractors:{title:'عالم المقاولين',route:['المنطقة','المدينة','التصنيف','الشركات']},
@@ -417,7 +444,15 @@ function renderStage(){
  if(!state.classification) return state.world==='suppliers'?renderMaterials():renderClasses();
  return renderResults();
 }
-function renderRegions(){const nodes=Object.entries(REGIONS).map(([k,r])=>{const pos=REGION_POS[k];const n=SUPPLIERS.filter(x=>x.world===state.world&&x.region===k).length;return `<button class="region-node selectable ${n?'has-data':''}" style="left:${pos[0]}%;top:${pos[1]}%" onclick="selectRegion('${k}',this)"><strong>${r.name}</strong><small>${n?n.toLocaleString()+' سجلًا':'لا توجد سجلات'}</small></button>`}).join('');document.getElementById('stage').innerHTML=`<div class="stage-title"><h2>اختر المنطقة</h2><p>الأعداد لسجلات مرشحة وليست منشآت متحققة قانونيًا.</p></div><div class="region-network"><div class="saudi"></div>${nodes}</div>`;}
+function renderRegions(){
+ const nodes=Object.entries(REGIONS).map(([k,r])=>{
+  const pos=REGION_POS[k], mobile=REGION_MOBILE_POS[k];
+  const n=SUPPLIERS.filter(x=>x.world===state.world&&x.region===k).length;
+  const count=n?n.toLocaleString()+' سجلًا':'0 سجل';
+  return `<button type="button" class="region-node selectable ${n?'has-data':''}" style="--region-x:${pos[0]}%;--region-y:${pos[1]}%;--mobile-x:${mobile[0]}%;--mobile-y:${mobile[1]}%" aria-label="${r.name}، ${count}" onclick="selectRegion('${k}',this)"><strong class="region-full">${r.name}</strong><strong class="region-short">${REGION_SHORT[k]||r.name}</strong><small>${count}</small></button>`;
+ }).join('');
+ document.getElementById('stage').innerHTML=`<div class="stage-title"><h2>اختر المنطقة</h2><p>الأعداد لسجلات مرشحة وليست منشآت متحققة قانونيًا. توزيع تخطيطي للمناطق.</p></div><div class="region-network"><div class="saudi" aria-hidden="true"></div>${nodes}</div>`;
+}
 
 function selectRegion(k,el){
  markAndGo(el,()=>{
